@@ -5,7 +5,7 @@ description: "How poor power quality causes unstable and potentially insecure op
 aliases:
     - /technical_reference/power-quality/
 date: ""
-lastmod: "2025-10-15"
+lastmod: "2026-12-16"
 draft: false
 images: []
 weight: 80
@@ -58,10 +58,45 @@ _Catastrophic Failures_
 A well-designed SBC will include elements of power management that monitor what is happening to the input power supply using a layer of hardware protection and supervision.  In the case of the Raspberry Pi, there is a voltage monitor circuit that triggers a 'Low Voltage Warning' event when the supply voltage dips below 4.63V ±0.07V. This Low Voltage event is used to warn your software application of a potential loss of power  and **perhaps** initiate an orderly shutdown sequence **before a hard reset** of the CPU occurs. If a hard reset does occur it will  literally force the hardware to reset giving no time to store data or program cached in memory. In the case of the Pi, a hardware reset occurs at ~3.2V.
 
 ----------
-## Secure Power Zone - Zymkey Power Quality Monitor
-Zymkey includes a similar power monitoring system although it's purpose is slightly different: it's purpose is to prevent access to cryptographic keys during unstable power conditions (resulting from an intentional power vector attack, or unintentional system failure).
 
-In the event of poor power quality the Zymkey instantaneosly shuts down access to the security API and communication channels and retreats into sleep mode (no sleep mode on Zymkey). In sleep mode the Zymkey continues to monitor the quality of the 5V power rail and when conditions have stabilized it reactivates the security API and communication channels.
+## Secure power zone: Zymbit power quality monitor
+
+Zymbit security modules include a similar power monitor, but with a different purpose: it prevents access to cryptographic keys while power is unstable, whether the instability comes from a deliberate attack or an ordinary system fault.
+
+### Power glitch attacks
+
+A power glitch attack is a deliberate disturbance of a device's supply voltage, such as a brief dip, a brown-out, or rapid power cycling, timed to make the processor misbehave at a chosen moment. Below its rated voltage, a CPU can skip an instruction or get a comparison wrong. If that happens during a security check, such as verifying a boot image or releasing a disk encryption key, the check can be bypassed even though the software has no bug. Power glitches can also accompany attempts to manipulate the CPU clock.
+
+The equipment needed is inexpensive, and an unattended device gives an attacker both physical access and time. This is why the module treats short glitches on the power rail as an attack in progress rather than as noise.
+
+### Sleep mode
+
+When the module detects a threat to the host, it immediately shuts down the security API and its communication channels and enters sleep mode. It enters sleep mode when:
+
+* It is running on the backup battery because primary power is gone.
+* The 5V power rail is unstable.
+* It detects an attempt to eavesdrop on the I2C bus.
+
+While in sleep mode the module does not respond on I2C and the security API is unavailable.
+
+### ZYMKEY5 and HSM60
+
+ZYMKEY5 and HSM60 use a more sophisticated power monitoring algorithm than ZYMKEY4. Short power rail glitches that ZYMKEY4 would ride through are interpreted as attempts to glitch the host, so a supply that worked with ZYMKEY4 can trigger sleep mode on ZYMKEY5.
+
+* The glitch detector trips at **4.0V ±3%**.
+* The detector is very fast. A dip short enough to trip it may not be visible when you monitor the power rail with an oscilloscope, so a clean-looking trace does not rule out a glitch.
+* If no backup battery is installed, you may need to power cycle the host to bring the module out of sleep mode.
+
+A dip deep enough to trip the detector is severe enough to affect the Raspberry Pi itself, so treat it as a power supply problem to fix rather than as a module fault.
+
+### Reducing glitches on the 5V rail
+
+The most common cause is a dynamic load, such as a USB peripheral, display, or modem switching on, pulling the 5V rail down momentarily (see [static and dynamic power loads](#static--dynamic-power-loads) below). Adding capacitance on the 5V bus helps:
+
+* 100µF per USB port is a common standard.
+* Zymbit's own designs place 100µF, 10µF, and 1nF capacitors in parallel on each USB 5V line going out to the connector.
+
+If glitches persist, [contact Zymbit](https://www.zymbit.com/contact-us/) with details of your power configuration: the host board (Raspberry Pi or compute module and carrier), the power supply, and what is powered from the 5V rail.
 
 ----------
 ## Other Considerations
@@ -93,7 +128,7 @@ Check out the [Raspberry Pi Power Requirements](https://www.raspberrypi.com/docu
 ----------
 ### Can I disable Zymkey power quality monitor?
 
-No, not for standard products. This is an intentional design feature that protects the security of your critical keys and Pi to Zumkey communications. If your system requires a different behaviour then please [Contact Zymbit engineering services.](https://www.zymbit.com/contact-us/)
+No, not for standard products. This is an intentional design feature that protects the security of your critical keys and Pi to Zymkey communications. If your system requires a different behaviour then please [Contact Zymbit engineering services.](https://www.zymbit.com/contact-us/)
 
 ----------
 

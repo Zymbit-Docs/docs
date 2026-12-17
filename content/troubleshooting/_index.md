@@ -89,6 +89,14 @@ We have seen some issues with the scaling cpu governor on the raspberry pi inter
 How to set cpu governor to performance.
 {{< /resource_link >}}
 
+### Module stops responding after a power dip
+
+If the blue LED goes dark and the module stops answering on I2C, it has probably entered sleep mode after detecting a glitch on the 5V rail. ZYMKEY5 and HSM60 treat short dips below 4.0V as a possible power glitch attack, and are more sensitive to them than ZYMKEY4. The dip can be too brief to see on an oscilloscope. Power cycle the host to recover, then fix the supply so the dip does not recur:
+
+{{< resource_link "reference/power-quality/" >}}
+What sleep mode is, what triggers it, and how to add capacitance to the 5V rail.
+{{< /resource_link >}}
+
 ### Unattended upgrades
 
 When encrypting your rootfs, we highly recommend turning off unattended-upgrades prior to the encryption process. In some cases primarily with Ubuntu, during an update/upgrade after encryption, the `update-initramfs` process may fail and leave the system unable to boot.
