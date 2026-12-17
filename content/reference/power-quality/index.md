@@ -67,34 +67,41 @@ Zymbit security modules include a similar power monitor, but with a different pu
 
 A power glitch attack is a deliberate disturbance of a device's supply voltage, such as a brief dip, a brown-out, or rapid power cycling, timed to make the processor misbehave at a chosen moment. Below its rated voltage, a CPU can skip an instruction or get a comparison wrong. If that happens during a security check, such as verifying a boot image or releasing a disk encryption key, the check can be bypassed even though the software has no bug. Power glitches can also accompany attempts to manipulate the CPU clock.
 
-The equipment needed is inexpensive, and an unattended device gives an attacker both physical access and time. This is why the module treats short glitches on the power rail as an attack in progress rather than as noise.
+The equipment needed is inexpensive, and an unattended device gives an attacker both physical access and time. A module cannot tell a glitch attack from an ordinary power line problem, so it treats every short glitch on the 5V rail as a possible attack.
 
-### Sleep mode
+### How each module responds
 
-When the module detects a threat to the host, it immediately shuts down the security API and its communication channels and enters sleep mode. It enters sleep mode when:
+The modules use different detectors and respond differently when one trips.
+
+* **ZYMKEY4** reboots.
+* **ZYMKEY5** has a faster detector than ZYMKEY4 and enters sleep mode instead of rebooting. Because it reacts to shorter glitches, a power supply that worked with ZYMKEY4 can trigger it.
+* **HSM60** and the **SEN** family use a slower detector set at a higher voltage, and a supercapacitor holds the module up through short interruptions.
+
+### ZYMKEY5 sleep mode
+
+ZYMKEY5 enters sleep mode when:
 
 * It is running on the backup battery because primary power is gone.
 * The 5V power rail is unstable.
 * It detects an attempt to eavesdrop on the I2C bus.
 
-While in sleep mode the module does not respond on I2C and the security API is unavailable.
+In sleep mode the security API and the module's communication channels shut down: the blue LED goes dark and the module does not respond on I2C.
 
-### ZYMKEY5 and HSM60
+ZYMKEY5 has no supercapacitor, though it has more bulk capacitance than ZYMKEY4. Its secure CPU has two voltage monitors:
 
-ZYMKEY5 and HSM60 use a more sophisticated power monitoring algorithm than ZYMKEY4. Short power rail glitches that ZYMKEY4 would ride through are interpreted as attempts to glitch the host, so a supply that worked with ZYMKEY4 can trigger sleep mode on ZYMKEY5.
+* A **software monitor** detects glitches and puts the CPU into sleep mode, reacting before the dip can affect the CPU's operation. With a backup battery installed, the module normally recovers by itself once power is stable. This is not guaranteed, especially on a very glitchy 5V rail.
+* A **hardware monitor** trips on more severe transients. Recovering from it takes a full power cycle: remove both the host's power and the backup battery, then restore them.
 
-* The glitch detector trips at **4.0V ±3%**.
-* The detector is very fast. A dip short enough to trip it may not be visible when you monitor the power rail with an oscilloscope, so a clean-looking trace does not rule out a glitch.
-* If no backup battery is installed, you may need to power cycle the host to bring the module out of sleep mode.
-
-A dip deep enough to trip the detector is severe enough to affect the Raspberry Pi itself, so treat it as a power supply problem to fix rather than as a module fault.
+The detector is very fast. A dip short enough to trip it may not be visible when you monitor the power rail with an oscilloscope, so a clean-looking trace does not rule out a glitch. A dip deep enough to trip it is also severe enough to affect the Raspberry Pi itself.
 
 ### Reducing glitches on the 5V rail
 
-The most common cause is a dynamic load, such as a USB peripheral, display, or modem switching on, pulling the 5V rail down momentarily (see [static and dynamic power loads](#static--dynamic-power-loads) below). Adding capacitance on the 5V bus helps:
+Because the module cannot tell an attack from a supply problem, the fix is on the supply side: add capacitance to the 5V rail and the problem should go away.
 
-* 100µF per USB port is a common standard.
-* Zymbit's own designs place 100µF, 10µF, and 1nF capacitors in parallel on each USB 5V line going out to the connector.
+How much capacitance you need depends on the whole power architecture. Other consumers of 5V power, hot-plugged devices, cellular modems, and displays all affect how often glitches occur and how long they last (see [static and dynamic power loads](#static--dynamic-power-loads) below). As a starting point:
+
+* Place 100µF, 10µF, and 1nF capacitors in parallel on each USB 5V line going out to the connector. This is what Zymbit's own designs use.
+* Consider another 100µF placed near the largest or most switched loads.
 
 If glitches persist, [contact Zymbit](https://www.zymbit.com/contact-us/) with details of your power configuration: the host board (Raspberry Pi or compute module and carrier), the power supply, and what is powered from the 5V rail.
 
