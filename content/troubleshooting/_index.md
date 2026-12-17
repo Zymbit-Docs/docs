@@ -89,6 +89,18 @@ We have seen some issues with the scaling cpu governor on the raspberry pi inter
 How to set cpu governor to performance.
 {{< /resource_link >}}
 
+### ZYMKEY5 stops responding after a power dip
+
+If the blue LED on a ZYMKEY5 goes dark and the module stops answering on I2C, it has probably entered sleep mode after detecting a glitch on the 5V rail. ZYMKEY5 reacts to shorter glitches than ZYMKEY4, and the dip can be too brief to see on an oscilloscope.
+
+1. Wait for power to stabilize. With a backup battery installed, ZYMKEY5 normally recovers by itself.
+1. If it does not, remove both the host's power and the ZYMKEY5 backup battery, then restore them.
+1. Add capacitance to the 5V rail so the glitches stop.
+
+{{< resource_link "reference/power-quality/" >}}
+What sleep mode is, what triggers it, and how to add capacitance to the 5V rail.
+{{< /resource_link >}}
+
 ### Unattended upgrades
 
 When encrypting your rootfs, we highly recommend turning off unattended-upgrades prior to the encryption process. In some cases primarily with Ubuntu, during an update/upgrade after encryption, the `update-initramfs` process may fail and leave the system unable to boot.
