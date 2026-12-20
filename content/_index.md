@@ -5,7 +5,7 @@ description: "Zymbit Documentation"
 aliases:
     - /getting-started
 date: 2020-10-06T08:47:36+00:00
-lastmod: "2026-11-06"
+lastmod: "2026-12-20"
 draft: false
 images: []
 weight: 8
@@ -16,6 +16,15 @@ Welcome to Zymbit’s Documentation Site! Here, you will find all the resources 
 
 {{% callout note %}}
 Recent Updates
+
+#### December 2026
+
+* Update to zkifc 2.0.1-1 for Zymbit Driver Package 2.0. Recommended for everyone on Driver Package 2.0.
+    - Restores fast API response times: calls return in about 25 ms instead of waiting up to about half a second.
+    - Faster recovery after a module reset, and several reliability fixes.
+    - Update with apt; no configuration changes, key changes or application rebuilds needed.
+
+    Details: [December 2026 Update](#december-2026-details)
 
 #### November 2026
 
@@ -61,6 +70,43 @@ Contact <support@zymbit.com> for PiZero 2W.
 For Bootware support, see [Bootware](/bootware/).
 
 [^1]: Production ZYMKEY5, HSM60, and SEN-505 units require Driver Package 2.0 and cannot be used on Raspberry Pi OS Bullseye or Ubuntu 22.04.
+
+-----
+
+### December 2026 details
+
+-----
+
+#### zkifc 2.0.1 release notes
+
+* **zkifc 2.0.1-1** replaces 2.0.0-2 from Driver Package 2.0 (November 2026).
+* Only the zkifc package changes. The client libraries (libzkapputils, python3-zku) stay at 1.2.2-1.
+
+This update restores fast API response times for every Zymbit module that uses zkifc. In the previous release, each API call waited up to about half a second inside the zkifc daemon before it was handled. zkifc 2.0.1 removes that wait, so calls now return in about 25 ms.
+
+We recommend this update for everyone on Driver Package 2.0, and for anyone who moved from the legacy driver to the deb packages.
+
+#### Other changes in zkifc 2.0.1
+
+* **Faster recovery after a module reset.** zkifc now retries after 2 seconds and backs off to 32 seconds, instead of waiting 20 seconds each time. If the module disappears from the bus, zkifc disconnects and reconnects once it reappears.
+* **Clearer failure.** After 5 failed restarts in a row, zkifc now exits with an error, so `systemctl status zkifc` shows it as failed. systemd still restarts it after 10 seconds.
+* **No stop when a client quits early.** zkifc no longer stops if an application closes its connection while a reply is on its way.
+* **No hang on unknown key types.** Fixed a hang in zkifc after a key slot info request for a key type it doesn't recognize.
+* **Wallet slot lookups.** When the module rejects a slot information request, zkifc now returns an error instead of reading an empty reply.
+* **Session reconnects.** zkifc closes the module session after any failed open attempt before it retries.
+
+#### Upgrading to zkifc 2.0.1
+
+If you already use Driver Package 2.0, update with apt:
+
+```bash
+sudo apt update
+sudo apt install --only-upgrade zkifc
+```
+
+The package stops the zkifc service before the upgrade and starts it again afterwards. No configuration changes, key changes or application rebuilds are needed.
+
+If you are still on the legacy driver (zk-sw-repo, zkifc 1.2-37 or 1.2-38), moving to Driver Package 2.0 is a migration, not a routine update. Follow the [Driver Package 2.0 installation steps](/driver-package/2.0) and its [pre-upgrade checklist](/driver-package/2.0/pre_upgrade).
 
 -----
 
