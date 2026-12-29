@@ -89,13 +89,13 @@ This security update fixes a local privilege escalation. We recommend it for eve
 | Package | Previous version | New version | Changes |
 | --- | --- | --- | --- |
 | zkifc | 2.0.1-1 | 2.1.0-3 | Makes `/var/lib/zymbit/zkenv.conf` root-owned. |
-| zkbootrtc | 1.1.17-6 | 1.1.17-7 | Requires zkifc 2.1.0 or later. |
-| zksaapps | 2.0.0-2 | 2.0.0-3 | Requires zkifc 2.1.0 or later. |
+| zkbootrtc | 1.1.17-6 | 1.1.17-7 | Rebuilt with a newer libzymkey. Now depends on zkifc 2.1.0 or later, so updating it also installs the security fix. |
+| zksaapps | 2.0.0-2 | 2.0.0-3 | Rebuilt with a newer libzymkey. Now depends on zkifc 2.1.0 or later, so updating it also installs the security fix. |
 | zymbit-repo | 2.0-1 | 2.0-2 | Makes the Zymbit signing key file root-owned. |
 
 All other Driver Package 2.0 packages stay at their current versions.
 
-* **Local privilege escalation fixed.** The `zymbit` service account could change `/var/lib/zymbit/zkenv.conf`, which Zymbit services read as root. Code already running as `zymbit` could use this to gain root. The file is now owned by root, and `zymbit` can no longer change or replace it.
+* **Local privilege escalation fixed.** The `zymbit` service account could change `/var/lib/zymbit/zkenv.conf`, which Zymbit services read as root. Code already running as `zymbit` could use this to gain root. The file is now owned by root, and `zymbit` can no longer change or replace it. The fix is entirely in zkifc.
 * **Signing key ownership fixed.** The signing key file installed by zymbit-repo 2.0-1 belonged to user ID 1001, which can be a regular user account on some devices. It now belongs to root.
 
 #### Check zkenv.conf after upgrading to zkifc 2.1.0
