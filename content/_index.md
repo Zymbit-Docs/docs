@@ -5,7 +5,7 @@ description: "Zymbit Documentation"
 aliases:
     - /getting-started
 date: 2020-10-06T08:47:36+00:00
-lastmod: "2026-12-20"
+lastmod: "2026-12-29"
 draft: false
 images: []
 weight: 8
@@ -19,6 +19,11 @@ Recent Updates
 
 #### December 2026
 
+* Security update to zkifc 2.1.0-3 for Zymbit Driver Package 2.0. Recommended for everyone on Driver Package 2.0.
+    - Fixes a local privilege escalation: code already running as the `zymbit` account could gain root.
+    - Resets `/var/lib/zymbit/zkenv.conf`. **If you use a custom wake pin or other custom settings, copy them back from `zkenv.conf.old` after the update.**
+
+    Details: [zkifc 2.1.0 release notes](#zkifc-210-release-notes)
 * Update to zkifc 2.0.1-1 for Zymbit Driver Package 2.0. Recommended for everyone on Driver Package 2.0.
     - Restores fast API response times: calls return in about 25 ms instead of waiting up to about half a second.
     - Faster recovery after a module reset, and several reliability fixes.
@@ -77,6 +82,59 @@ For Bootware support, see [Bootware](/bootware/).
 
 -----
 
+#### zkifc 2.1.0 release notes
+
+This security update fixes a local privilege escalation. We recommend it for everyone on Driver Package 2.0.
+
+| Package | Previous version | New version | Changes |
+| --- | --- | --- | --- |
+| zkifc | 2.0.1-1 | 2.1.0-3 | Makes `/var/lib/zymbit/zkenv.conf` root-owned. |
+| zkbootrtc | 1.1.17-6 | 1.1.17-7 | Rebuilt with a newer libzymkey. Now depends on zkifc 2.1.0 or later, so updating it also installs the security fix. |
+| zksaapps | 2.0.0-2 | 2.0.0-3 | Rebuilt with a newer libzymkey. Now depends on zkifc 2.1.0 or later, so updating it also installs the security fix. |
+| zymbit-repo | 2.0-1 | 2.0-2 | Makes the Zymbit signing key file root-owned. |
+
+All other Driver Package 2.0 packages stay at their current versions.
+
+* **Local privilege escalation fixed.** The `zymbit` service account could change `/var/lib/zymbit/zkenv.conf`, which Zymbit services read as root. Code already running as `zymbit` could use this to gain root. The file is now owned by root, and `zymbit` can no longer change or replace it. The fix is entirely in zkifc.
+* **Signing key ownership fixed.** The signing key file installed by zymbit-repo 2.0-1 belonged to user ID 1001, which can be a regular user account on some devices. It now belongs to root.
+
+#### Check zkenv.conf after upgrading to zkifc 2.1.0
+
+{{< callout warning >}}
+**The upgrade resets `/var/lib/zymbit/zkenv.conf`.** Your previous file is saved as `/var/lib/zymbit/zkenv.conf.old`, and the new file contains only the default wake pin for your device. If you use an [alternative GPIO pin](/tutorials/alternative-gpio/), zkifc uses the default pin after the upgrade until you restore your `ZK_GPIO_WAKE_PIN` value. Restore it before you reboot.
+{{< /callout >}}
+
+If you never edited `zkenv.conf`, you don't need to do anything. Otherwise:
+
+1. Compare the two files:
+
+    ```bash
+    sudo diff /var/lib/zymbit/zkenv.conf.old /var/lib/zymbit/zkenv.conf
+    ```
+
+2. Add your own settings back to the new file. Copy only lines you recognize, because the old file was not protected:
+
+    ```bash
+    sudo nano /var/lib/zymbit/zkenv.conf
+    ```
+
+3. Restart zkifc:
+
+    ```bash
+    sudo systemctl restart zkifc
+    ```
+
+#### Upgrading to zkifc 2.1.0
+
+If you already use Driver Package 2.0, update with apt:
+
+```bash
+sudo apt update
+sudo apt install --only-upgrade zymbit-repo zkifc zkbootrtc zksaapps
+```
+
+-----
+
 #### zkifc 2.0.1 release notes
 
 * **zkifc 2.0.1-1** replaces 2.0.0-2 from Driver Package 2.0 (November 2026).
@@ -88,7 +146,7 @@ We recommend this update for everyone on Driver Package 2.0, and for anyone who 
 
 #### Other changes in zkifc 2.0.1
 
-* **Faster recovery after a module reset.** zkifc now retries after 2 seconds and backs off to 32 seconds, instead of waiting 20 seconds each time. If the module disappears from the bus, zkifc disconnects and reconnects once it reappears.
+* **Faster recovery after a module reset.** zkifc now retries after 2 seconds and backs off to 16 seconds, instead of waiting 20 seconds each time. If the module disappears from the bus, zkifc disconnects and reconnects once it reappears.
 * **Clearer failure.** After 5 failed restarts in a row, zkifc now exits with an error, so `systemctl status zkifc` shows it as failed. systemd still restarts it after 10 seconds.
 * **No stop when a client quits early.** zkifc no longer stops if an application closes its connection while a reply is on its way.
 * **No hang on unknown key types.** Fixed a hang in zkifc after a key slot info request for a key type it doesn't recognize.
@@ -183,7 +241,7 @@ All packages now come from one signed repository, `https://zk-repo.s3.amazonaws.
 | libzkapputils, libzkapputils-c++ | Replace zkapputilslib. Libraries are in `/usr/lib/aarch64-linux-gnu` with versioned names: `libzk_app_utils.so.1` and `libzkAppUtilsClassCPP.so.1`. |
 | libzkapputils-dev, libzkapputils-c++-dev | New development packages with headers, pkg-config files (`zkapputils`, `zkapputils-c++`) and CMake packages (`zkAppUtils`, `zkAppUtilsCXX`). |
 | python3-zku | Replaces the `zku` pip package (removes zku when installed). Example scripts move to `/usr/share/zymkey/examples`. |
-| libzymkeyssl | The OpenSSL 3.x engine is now `/usr/lib/aarch64-linux-gnu/libzymkey_ssl.so`, linked into the OpenSSL engines directory as `libzymkey_ssl.so`. It was previously copied there as `zymkey_ssl.so`. |
+| libzymkeyssl | The OpenSSL 3.x engine is now `/usr/lib/aarch64-linux-gnu/libzymkey_ssl.so`, linked into the OpenSSL engines directory as `zymkey_ssl.so`. The engine name is still `zymkey_ssl`. |
 | zkpkcs11 | The module is now `/usr/lib/aarch64-linux-gnu/libzk_pkcs11.so`. Adds `/etc/zk_pkcs11.conf.sample` and a `zk_pkcs11` system group for token access. |
 | zksaapps | Standalone apps used for encryption. Tools install to `/usr/sbin`. |
 | zkbootrtc | Real time Clock sync service. Service installs under `/usr/lib/systemd/system`. |
