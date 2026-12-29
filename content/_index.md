@@ -146,7 +146,7 @@ We recommend this update for everyone on Driver Package 2.0, and for anyone who 
 
 #### Other changes in zkifc 2.0.1
 
-* **Faster recovery after a module reset.** zkifc now retries after 2 seconds and backs off to 32 seconds, instead of waiting 20 seconds each time. If the module disappears from the bus, zkifc disconnects and reconnects once it reappears.
+* **Faster recovery after a module reset.** zkifc now retries after 2 seconds and backs off to 16 seconds, instead of waiting 20 seconds each time. If the module disappears from the bus, zkifc disconnects and reconnects once it reappears.
 * **Clearer failure.** After 5 failed restarts in a row, zkifc now exits with an error, so `systemctl status zkifc` shows it as failed. systemd still restarts it after 10 seconds.
 * **No stop when a client quits early.** zkifc no longer stops if an application closes its connection while a reply is on its way.
 * **No hang on unknown key types.** Fixed a hang in zkifc after a key slot info request for a key type it doesn't recognize.

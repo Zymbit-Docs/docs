@@ -29,8 +29,8 @@ The software change is the same on every module. The electrical and mechanical s
 
 To remap the GPIO_4 pin used by Zymbit from GPIO4 to GPIO_X:
 1.	Locate the directory  '/var/lib/zymbit'
-2.	Locate the configuration file name 'zkenv.conf' - if non exists then create text file 'zkenv.conf'
-3.	Into the file 'zkenv.conf'  insert the line `ZK_GPIO_WAKE_PIN=X`,  where X is your GPIO pin of choice.
+2.	Locate the configuration file name 'zkenv.conf' - if non exists then create text file 'zkenv.conf'. The file belongs to root, so edit it with `sudo`, for example `sudo nano /var/lib/zymbit/zkenv.conf`.
+3.	Into the file 'zkenv.conf'  insert the line `ZK_GPIO_WAKE_PIN=X`,  where X is your GPIO pin of choice. If the file already has a `ZK_GPIO_WAKE_PIN` line, change that line instead.
 4.	'In the RaspberryPi file named  'config.txt' you will also need to explicity set GPIO_X  to an input .  (Note that this is the RaspberryPi config file, which is different to the Zymbit conf file)
 5.	Finish
 
